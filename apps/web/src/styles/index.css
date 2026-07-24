@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { @apply border-slate-200; }
+  body { @apply m-0 bg-canvas text-ink antialiased; }
+  button, input, select, textarea { font: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  ::selection { @apply bg-brand-bright/30; }
+}
+
+@layer base {
+  .dark body, .dark .bg-canvas { background-color: #09120e !important; color: #e5eee8; }
+  .dark [class*="bg-canvas"] { background-color: rgba(9, 18, 14, .92) !important; }
+  .dark .panel, .dark .bg-white { background-color: #101b15 !important; border-color: #29372f !important; color: #e5eee8; }
+  .dark .bg-slate-50, .dark .bg-slate-100 { background-color: #15231b !important; }
+  .dark .text-ink, .dark .text-slate-700, .dark .text-slate-600 { color: #dce8e1 !important; }
+  .dark .text-slate-500, .dark .text-slate-400 { color: #83938a !important; }
+  .dark .border, .dark .border-b, .dark .border-t, .dark .border-l, .dark .border-y,
+  .dark .divide-y > :not([hidden]) ~ :not([hidden]) { border-color: #29372f !important; }
+  .dark input, .dark select, .dark textarea { background-color: #0c1711 !important; border-color: #33453a !important; color: #e5eee8 !important; }
+  .dark input:disabled { background-color: #17231c !important; color: #87958d !important; }
+  .dark .hover\:bg-slate-50:hover, .dark .hover\:bg-slate-100:hover { background-color: #19271f !important; }
+  .dark .bg-emerald-50 { background-color: rgba(16, 93, 57, .25) !important; }
+  .dark .bg-blue-50 { background-color: rgba(35, 94, 134, .25) !important; }
+  .dark .bg-amber-50 { background-color: rgba(138, 87, 28, .25) !important; }
+  .dark .bg-rose-50 { background-color: rgba(130, 48, 54, .25) !important; }
+  .dark .shadow-panel { box-shadow: 0 12px 35px rgba(0,0,0,.22); }
+}
+
+@layer components {
+  .panel { @apply rounded-xl border bg-white shadow-[0_3px_14px_rgba(27,45,34,.035)]; }
+  .eyebrow { @apply text-[10px] font-extrabold uppercase tracking-[.15em] text-brand; }
+  .field-label { @apply mb-1.5 block text-[11px] font-bold text-slate-600; }
+  .field { @apply h-10 w-full rounded-lg border bg-white px-3 text-xs outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/10; }
+  .btn-primary { @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-xs font-bold text-white transition hover:bg-[#0f6b42] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-secondary { @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg border bg-white px-4 text-xs font-bold text-slate-700 transition hover:bg-slate-50; }
+  .icon-button { @apply grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-ink; }
+  .mono { @apply font-mono; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #cbd5cd transparent; }
+}
