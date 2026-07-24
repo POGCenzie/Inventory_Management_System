@@ -4,6 +4,7 @@ import { apiClient } from '../../lib/api-client'
 import { useAuthStore } from '../../store/auth-store'
 import type { AuthUser } from '@stock-ledgerable/contracts'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
+import { showError } from '../../lib/alerts'
 
 interface LoginResponse { token: string; user: AuthUser }
 
@@ -11,12 +12,10 @@ export function LoginPage() {
   const setSession = useAuthStore(state => state.setSession)
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setLoading(true)
-    setError('')
     const data = new FormData(event.currentTarget)
     try {
       const result = await apiClient<LoginResponse>('/api/v1/auth/login', {
@@ -25,7 +24,7 @@ export function LoginPage() {
       })
       setSession(result.user, result.token)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to sign in')
+      void showError(reason, 'Unable to sign in')
     } finally {
       setLoading(false)
     }
@@ -48,7 +47,6 @@ export function LoginPage() {
             <label><span className="field-label">Username</span><input name="username" className="field" defaultValue="admin" autoComplete="username" required /></label>
             <label><span className="field-label">Password</span><span className="relative block"><input name="password" className="field pr-10" type={showPassword ? 'text' : 'password'} defaultValue="admin123" autoComplete="current-password" required /><button type="button" className="absolute right-1 top-0.5 grid size-9 place-items-center text-slate-400" onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={15} /> : <Eye size={15} />}</button></span></label>
           </div>
-          {error && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-[10px] text-rose-700">{error}</p>}
           <button className="btn-primary mt-6 w-full" disabled={loading}><LockKeyhole size={15} /> {loading ? 'Signing in…' : 'Sign in'}</button>
           <div className="mt-6 rounded-xl border bg-white p-4 text-[9px] leading-5 text-slate-500"><strong className="block text-ink">Initial local accounts</strong>Admin: <code>admin / admin123</code><br />User: <code>user / user123</code></div>
         </form>

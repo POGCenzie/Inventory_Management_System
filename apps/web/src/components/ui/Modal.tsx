@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { usePresence } from '../../hooks/use-presence'
 
 interface ModalProps {
   open: boolean
@@ -12,10 +13,11 @@ interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, description, children, width = 'max-w-3xl' }: ModalProps) {
-  if (!open) return null
+  const mounted = usePresence(open)
+  if (!mounted) return null
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#06100b]/65 p-4 backdrop-blur-sm" onMouseDown={onClose}>
-      <section className={`max-h-[92vh] w-full ${width} overflow-hidden rounded-2xl border bg-white shadow-2xl`} onMouseDown={event => event.stopPropagation()}>
+    <div className="motion-backdrop fixed inset-0 z-[90] flex items-center justify-center bg-[#06100b]/65 p-4 backdrop-blur-sm" data-state={open ? 'open' : 'closed'} onMouseDown={onClose}>
+      <section className={`motion-dialog max-h-[92vh] w-full ${width} overflow-hidden rounded-2xl border bg-white shadow-2xl`} data-state={open ? 'open' : 'closed'} onMouseDown={event => event.stopPropagation()}>
         <header className="flex items-start justify-between border-b px-6 py-5">
           <div><h2 className="text-lg font-bold tracking-tight">{title}</h2>{description && <p className="mt-1 text-[11px] text-slate-500">{description}</p>}</div>
           <button className="icon-button" onClick={onClose}><X size={18} /></button>

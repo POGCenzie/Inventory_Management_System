@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Plus, Trash2, WandSparkles } from 'lucide-react'
 import { Modal } from '../../components/ui/Modal'
+import { showSuccess } from '../../lib/alerts'
 
 interface ProductFormModalProps {
   open: boolean
@@ -32,6 +33,12 @@ export function ProductFormModal({ open, onClose }: ProductFormModalProps) {
     onClose()
   }
 
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    close()
+    void showSuccess('Catalog item added', `${variants.length} SKU${variants.length === 1 ? '' : 's'} created successfully.`)
+  }
+
   return (
     <Modal open={open} onClose={close} title="Create catalog item" description="Define the product family, variants and inventory rules.">
       <div className="flex border-b px-6">
@@ -43,7 +50,7 @@ export function ProductFormModal({ open, onClose }: ProductFormModalProps) {
         ))}
       </div>
 
-      <form className="p-6" onSubmit={event => { event.preventDefault(); close() }}>
+      <form className="p-6" onSubmit={submit}>
         {step === 1 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="sm:col-span-2"><span className="field-label">Product name</span><input className="field" placeholder="e.g. Aero Performance Tee" required /></label>

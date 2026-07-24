@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeftRight, Check, MinusCircle, PackagePlus, Save } from 'lucide-react'
+import { ArrowLeftRight, MinusCircle, PackagePlus, Save } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { StockActionInput } from '@stock-ledgerable/contracts'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -9,6 +9,7 @@ import { useUiStore, type StockActionMode } from '../../store/ui-store'
 import { useAuthStore } from '../../store/auth-store'
 import { useRooms } from '../../hooks/use-rooms'
 import { useBatches } from '../../hooks/use-batches'
+import { showSuccess } from '../../lib/alerts'
 
 const modes: Array<{ id: StockActionMode; label: string; description: string; icon: typeof PackagePlus; adminOnly?: boolean }> = [
   { id: 'RECEIVE', label: 'Add stock', description: 'Add quantity to an item inside a batch', icon: PackagePlus },
@@ -24,8 +25,6 @@ export function StockActionsPage() {
   const rooms = roomsQuery.data?.rooms ?? []
   const batchesQuery = useBatches()
   const batches = batchesQuery.data?.batches ?? []
-  const [success, setSuccess] = useState('')
-  const [error, setError] = useState('')
   const [batchId, setBatchId] = useState('b1')
   const [batchItemId, setBatchItemId] = useState('bi1')
   const [liveRemaining, setLiveRemaining] = useState<number>()
@@ -46,13 +45,19 @@ export function StockActionsPage() {
       body: JSON.stringify(input),
     }),
     onSuccess: result => {
-      setError('')
-      setSuccess(`Movement recorded. ${stockActionMode === 'ROOM_MOVE' ? 'Batch total' : 'Item remaining quantity'} is ${result.remainingQuantity}.`)
+      const title = stockActionMode === 'RECEIVE'
+        ? 'Stock added'
+        : stockActionMode === 'ROOM_MOVE'
+          ? 'Batch moved'
+          : 'Stock corrected'
+      void showSuccess(
+        title,
+        `${stockActionMode === 'ROOM_MOVE' ? 'Batch total' : 'Item remaining quantity'} is ${result.remainingQuantity}.`,
+      )
       setLiveRemaining(result.remainingQuantity)
       setLiveRoom(result.room)
       void queryClient.invalidateQueries({ queryKey: ['batches'] })
     },
-    onError: (reason: Error) => { setSuccess(''); setError(reason.message) },
   })
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -77,14 +82,14 @@ export function StockActionsPage() {
         <section className="panel h-fit p-3">
           {modes.filter(mode => !mode.adminOnly || user?.role === 'Admin').map(mode => {
             const Icon = mode.icon
-            return <button onClick={() => { openStockAction(mode.id); setSuccess(''); setError('') }} className={`mb-1 flex w-full items-center gap-3 rounded-lg p-3 text-left last:mb-0 ${stockActionMode === mode.id ? 'bg-brand-dark text-white' : 'hover:bg-slate-50'}`} key={mode.id}><span className={`grid size-9 shrink-0 place-items-center rounded-lg ${stockActionMode === mode.id ? 'bg-white/10 text-brand-bright' : 'bg-brand-soft text-brand'}`}><Icon size={17} /></span><span><strong className="block text-[10px]">{mode.label}</strong><small className={`mt-1 block text-[8px] ${stockActionMode === mode.id ? 'text-slate-500' : 'text-slate-400'}`}>{mode.description}</small></span></button>
+            return <button onClick={() => openStockAction(mode.id)} className={`mb-1 flex w-full items-center gap-3 rounded-lg p-3 text-left last:mb-0 ${stockActionMode === mode.id ? 'bg-brand-dark text-white' : 'hover:bg-slate-50'}`} key={mode.id}><span className={`grid size-9 shrink-0 place-items-center rounded-lg ${stockActionMode === mode.id ? 'bg-white/10 text-brand-bright' : 'bg-brand-soft text-brand'}`}><Icon size={17} /></span><span><strong className="block text-[10px]">{mode.label}</strong><small className={`mt-1 block text-[8px] ${stockActionMode === mode.id ? 'text-slate-500' : 'text-slate-400'}`}>{mode.description}</small></span></button>
           })}
         </section>
         <form className="panel overflow-hidden" onSubmit={submit}>
           <header className="border-b px-6 py-5"><span className="eyebrow">{stockActionMode.replace('_', ' ')}</span><h2 className="mt-1 text-lg font-bold">{modes.find(mode => mode.id === stockActionMode)?.label}</h2></header>
           <div className="p-6">
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="sm:col-span-2"><span className="field-label">Batch</span><select className="field font-mono" value={batchId} onChange={event => { const next = batches.find(batch => batch.id === event.target.value)!; setBatchId(next.id); setBatchItemId(next.items[0]!.id); setLiveRemaining(undefined); setLiveRoom(undefined); setSuccess('') }}>{batches.filter(batch => batch.status !== 'Depleted' || stockActionMode === 'RECEIVE').map(batch => <option value={batch.id} key={batch.id}>{batch.batchCode} — {batch.items.length} item types · {batch.items.reduce((sum, item) => sum + item.remainingQuantity, 0)} units · {batch.room}</option>)}</select></label>
+              <label className="sm:col-span-2"><span className="field-label">Batch</span><select className="field font-mono" value={batchId} onChange={event => { const next = batches.find(batch => batch.id === event.target.value)!; setBatchId(next.id); setBatchItemId(next.items[0]!.id); setLiveRemaining(undefined); setLiveRoom(undefined) }}>{batches.filter(batch => batch.status !== 'Depleted' || stockActionMode === 'RECEIVE').map(batch => <option value={batch.id} key={batch.id}>{batch.batchCode} — {batch.items.length} item types · {batch.items.reduce((sum, item) => sum + item.remainingQuantity, 0)} units · {batch.room}</option>)}</select></label>
               {stockActionMode !== 'ROOM_MOVE' && <label className="sm:col-span-2"><span className="field-label">Item inside batch</span><select className="field" value={batchItemId} onChange={event => { setBatchItemId(event.target.value); setLiveRemaining(undefined) }}>{selectedBatch.items.map(item => <option value={item.id} key={item.id}>{item.sku} — {item.name} · {item.remainingQuantity}/{item.initialQuantity} remaining</option>)}</select></label>}
               <div className="sm:col-span-2 grid gap-3 rounded-xl border bg-slate-50 p-4 sm:grid-cols-4">
                 <Summary label={stockActionMode === 'ROOM_MOVE' ? 'Contained items' : 'Selected item'} value={stockActionMode === 'ROOM_MOVE' ? `${selectedBatch.items.length} types` : selectedBatchItem.name} />
@@ -100,8 +105,6 @@ export function StockActionsPage() {
             </div>
             {stockActionMode === 'ROOM_MOVE' && <div className="mt-4 flex items-center gap-3 rounded-lg bg-blue-50 p-3 text-[9px] text-blue-800"><ArrowLeftRight size={15} /> All {selectedBatch.items.length} item types in this batch move together. Quantities remain unchanged.</div>}
             {stockActionMode === 'CORRECTION' && <div className="mt-4 rounded-lg bg-amber-50 p-3 text-[9px] text-amber-800">Admin-only action. This does not rewrite history; it creates a new correction movement.</div>}
-            {error && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-[10px] text-rose-700">{error}</p>}
-            {success && <p className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-[10px] font-bold text-emerald-700"><Check size={15} /> {success}</p>}
           </div>
           <footer className="flex justify-end border-t bg-slate-50 px-6 py-4"><button className="btn-primary" disabled={mutation.isPending}><Save size={15} /> {mutation.isPending ? 'Recording…' : 'Record movement'}</button></footer>
         </form>

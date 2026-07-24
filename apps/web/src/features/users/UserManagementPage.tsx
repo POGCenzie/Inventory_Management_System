@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Modal } from '../../components/ui/Modal'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { apiClient } from '../../lib/api-client'
+import { showSuccess } from '../../lib/alerts'
 
 export function UserManagementPage() {
   const queryClient = useQueryClient()
@@ -16,11 +17,20 @@ export function UserManagementPage() {
   const users = (usersQuery.data?.users ?? []).filter(user => `${user.name} ${user.username} ${user.email}`.toLowerCase().includes(query.toLowerCase()))
   const createUser = useMutation({
     mutationFn: (input: UserCreateInput) => apiClient('/api/v1/users', { method: 'POST', body: JSON.stringify(input) }),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['users'] }); setModalOpen(false) },
+    onSuccess: (_result, input) => {
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      setModalOpen(false)
+      void showSuccess('User added', `${input.name} can now access the workspace.`)
+    },
   })
   const updateUser = useMutation({
     mutationFn: ({ id, input }: { id: string; input: UserUpdateInput }) => apiClient(`/api/v1/users/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['users'] }); setModalOpen(false); setEditing(undefined) },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['users'] })
+      setModalOpen(false)
+      setEditing(undefined)
+      void showSuccess('User updated', 'The account changes were saved.')
+    },
   })
 
   const openCreate = () => { setEditing(undefined); setModalOpen(true) }
@@ -50,7 +60,6 @@ export function UserManagementPage() {
             <tbody>{users.map(user => <tr onDoubleClick={() => openEdit(user)} className="cursor-pointer border-b last:border-0 hover:bg-emerald-50/30" key={user.id}><td className="px-5 py-4"><div className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-lg bg-brand-soft text-[9px] font-bold text-brand">{user.name.split(' ').map(part => part[0]).join('').slice(0, 2)}</span><div><strong className="block text-[10px]">{user.name}</strong><small className="mt-1 block text-[8px] text-slate-400">{user.email}</small></div></div></td><td><code className="font-mono text-[9px]">{user.username}</code></td><td><StatusBadge>{user.role}</StatusBadge></td><td><span className={`inline-flex items-center gap-1.5 text-[9px] font-bold ${user.isActive ? 'text-emerald-700' : 'text-slate-400'}`}><i className="size-1.5 rounded-full bg-current" />{user.isActive ? 'Active' : 'Disabled'}</span></td><td className="text-[9px] text-slate-500">{user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : 'Never'}</td><td className="text-[9px] text-slate-500">{new Date(user.createdAt).toLocaleDateString()}</td><td><button className="icon-button" onClick={() => openEdit(user)} title="Edit user"><Edit3 size={15} /></button></td></tr>)}</tbody>
           </table>
           {usersQuery.isLoading && <div className="p-12 text-center text-[10px] text-slate-400">Loading users…</div>}
-          {usersQuery.error && <div className="m-4 rounded-lg bg-rose-50 p-3 text-[10px] text-rose-700">{usersQuery.error.message}</div>}
         </div>
       </section>
       <Modal open={modalOpen} onClose={() => { setModalOpen(false); setEditing(undefined) }} title={editing ? 'Edit user' : 'Add user'} description={editing ? 'Change account access without affecting historical logs.' : 'Create a new person who can access this workspace.'} width="max-w-lg">
@@ -63,7 +72,6 @@ export function UserManagementPage() {
             <label><span className="field-label">Role</span><select name="role" className="field" defaultValue={editing?.role ?? 'User'}><option>User</option><option>Admin</option></select></label>
             {editing && <label className="flex items-center gap-2 rounded-lg border p-3"><input name="isActive" type="checkbox" defaultChecked={editing.isActive} className="accent-brand" /><span><strong className="block text-[10px]">Active account</strong><small className="text-[8px] text-slate-400">Disabled users cannot sign in, but their logs remain.</small></span></label>}
           </div>
-          {(createUser.error || updateUser.error) && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-[10px] text-rose-700">{(createUser.error ?? updateUser.error)?.message}</p>}
           <footer className="mt-6 flex justify-end gap-2 border-t pt-5"><button type="button" className="btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button><button className="btn-primary" disabled={createUser.isPending || updateUser.isPending}>{editing ? 'Save user' : 'Create user'}</button></footer>
         </form>
       </Modal>

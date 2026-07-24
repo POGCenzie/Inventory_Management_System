@@ -1,6 +1,9 @@
 import { AlertTriangle, ArrowLeftRight, Box, Boxes, CheckCheck } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useUiStore } from '../../store/ui-store'
 import { useNotificationStore } from '../../store/notification-store'
+import { usePresence } from '../../hooks/use-presence'
 
 interface NotificationDrawerProps { open: boolean; onClose: () => void }
 
@@ -12,14 +15,35 @@ const icons = {
 }
 
 export function NotificationDrawer({ open, onClose }: NotificationDrawerProps) {
+  const panelRef = useRef<HTMLElement>(null)
   const openStockAction = useUiStore(state => state.openStockAction)
   const { items, markRead, markAllRead } = useNotificationStore()
   const unread = items.filter(item => !item.read).length
-  if (!open) return null
-  return (
+  const mounted = usePresence(open)
+
+  useEffect(() => {
+    if (!open) return
+    const handleClick = (event: MouseEvent) => {
+      const target = event.target
+      if (target instanceof Element && target.closest('[data-notification-trigger]')) return
+      if (!panelRef.current?.contains(target as Node)) onClose()
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('click', handleClick)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('click', handleClick)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [onClose, open])
+
+  if (!mounted) return null
+  return createPortal(
     <>
-      <button className="fixed inset-0 z-50 bg-black/20" onClick={onClose} aria-label="Close notifications" />
-      <aside className="fixed right-3 top-[58px] z-[60] w-[calc(100%-24px)] max-w-sm overflow-hidden rounded-xl border bg-white shadow-2xl">
+      <div className="motion-backdrop pointer-events-none fixed inset-0 z-50 bg-black/20" data-state={open ? 'open' : 'closed'} aria-hidden="true" />
+      <aside ref={panelRef} className="motion-popover fixed right-3 top-[58px] z-[60] w-[calc(100%-24px)] max-w-sm overflow-hidden rounded-xl border bg-white shadow-2xl" data-state={open ? 'open' : 'closed'}>
         <header className="flex items-center justify-between border-b px-4 py-3"><div><strong className="text-xs">Notifications</strong><small className="ml-2 text-[8px] text-slate-400">{unread} unread</small></div><button onClick={markAllRead} className="flex items-center gap-1 text-[9px] font-bold text-brand"><CheckCheck size={13} /> Mark all read</button></header>
         <div className="max-h-[450px] overflow-y-auto">
           {items.map(notification => {
@@ -28,6 +52,7 @@ export function NotificationDrawer({ open, onClose }: NotificationDrawerProps) {
           })}
         </div>
       </aside>
-    </>
+    </>,
+    document.body,
   )
 }

@@ -1,21 +1,22 @@
-import { useEffect, useState } from 'react'
-import { Check, Save, ShieldCheck } from 'lucide-react'
+import { Save, ShieldCheck } from 'lucide-react'
 import type { AuthUser, ProfileUpdateInput } from '@stock-ledgerable/contracts'
 import { useMutation } from '@tanstack/react-query'
 import { Modal } from '../../components/ui/Modal'
 import { useUiStore } from '../../store/ui-store'
 import { useAuthStore } from '../../store/auth-store'
 import { apiClient } from '../../lib/api-client'
+import { showSuccess } from '../../lib/alerts'
 
 export function ProfileModal() {
   const { profileOpen, setProfileOpen } = useUiStore()
   const { user, updateProfile } = useAuthStore()
-  const [saved, setSaved] = useState(false)
   const mutation = useMutation({
     mutationFn: (input: ProfileUpdateInput) => apiClient<{ user: AuthUser }>('/api/v1/profile', { method: 'PATCH', body: JSON.stringify(input) }),
-    onSuccess: result => { updateProfile(result.user); setSaved(true); window.setTimeout(() => setSaved(false), 1800) },
+    onSuccess: result => {
+      updateProfile(result.user)
+      void showSuccess('Profile saved', 'Your personal details were updated.')
+    },
   })
-  useEffect(() => setSaved(false), [profileOpen])
   if (!user) return null
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -34,8 +35,7 @@ export function ProfileModal() {
           <label><span className="field-label">Username</span><input className="field font-mono" value={user.username} disabled /></label>
           <label><span className="field-label">Role</span><input className="field" value={user.role} disabled /></label>
         </div>
-        {mutation.error && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-[10px] text-rose-700">{mutation.error.message}</p>}
-        <footer className="mt-6 flex items-center justify-end gap-2 border-t pt-5"><button type="button" className="btn-secondary" onClick={() => setProfileOpen(false)}>Close</button><button className="btn-primary" disabled={mutation.isPending}>{saved ? <><Check size={15} /> Saved</> : <><Save size={15} /> Save profile</>}</button></footer>
+        <footer className="mt-6 flex items-center justify-end gap-2 border-t pt-5"><button type="button" className="btn-secondary" onClick={() => setProfileOpen(false)}>Close</button><button className="btn-primary" disabled={mutation.isPending}><Save size={15} /> {mutation.isPending ? 'Saving…' : 'Save profile'}</button></footer>
       </form>
     </Modal>
   )

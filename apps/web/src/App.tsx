@@ -53,5 +53,12 @@ export function App() {
   }, [adminOnlyPage, user?.role, setPage])
 
   if (!user) return <LoginPage />
-  return <AppShell><Page /><CommandPalette /></AppShell>
+  return (
+    <AppShell>
+      <div key={activePage} className="page-slide-in">
+        <Page />
+      </div>
+      <CommandPalette />
+    </AppShell>
+  )
 }

@@ -21,7 +21,7 @@ export function Topbar() {
       </button>
       <div className="ml-auto flex items-center gap-1.5">
         <ThemeToggle />
-        <button className="icon-button relative" onClick={() => setNotificationsOpen(value => !value)}><Bell size={17} />{unreadNotifications > 0 && <><i className="absolute right-2 top-2 size-1.5 rounded-full bg-rose-500 ring-2 ring-canvas" /><span className="sr-only">{unreadNotifications} unread notifications</span></>}</button>
+        <button data-notification-trigger className="icon-button relative" onClick={() => setNotificationsOpen(value => !value)}><Bell size={17} />{unreadNotifications > 0 && <><i className="absolute right-2 top-2 size-1.5 rounded-full bg-rose-500 ring-2 ring-canvas" /><span className="sr-only">{unreadNotifications} unread notifications</span></>}</button>
         <span className="ml-1 hidden h-9 items-center gap-2 rounded-lg px-2 text-[10px] font-bold sm:flex"><Building2 size={15} className="text-brand" /> Main Building</span>
         <span className="hidden rounded-md border bg-white px-2 py-1.5 text-[8px] font-bold text-slate-600 md:inline">{user?.role}</span>
         <button className="icon-button" title="Sign out" onClick={logout}><LogOut size={16} /></button>

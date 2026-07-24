@@ -16,12 +16,11 @@ import type {
 } from '@stock-ledgerable/contracts'
 import { Modal } from '../../components/ui/Modal'
 import { PageHeader } from '../../components/ui/PageHeader'
-import { ApiError, apiClient } from '../../lib/api-client'
-import { useAuthStore } from '../../store/auth-store'
+import { apiClient } from '../../lib/api-client'
+import { showSuccess, showWarning } from '../../lib/alerts'
 
 export function GitHubMergePage() {
   const queryClient = useQueryClient()
-  const logout = useAuthStore(state => state.logout)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [report, setReport] = useState<GitHubMergeReport>()
   const pullsQuery = useQuery({
@@ -31,18 +30,21 @@ export function GitHubMergePage() {
   })
   const mergeCandidates = (pullsQuery.data?.pullRequests ?? []).filter(pull => !pull.draft)
   const drafts = (pullsQuery.data?.pullRequests ?? []).filter(pull => pull.draft)
-  const queryError = pullsQuery.error
-  const sessionExpired = queryError instanceof ApiError && queryError.status === 401
-  const configurationMissing = queryError instanceof ApiError && queryError.payload?.code === 'github_not_configured'
   const mergeAll = useMutation({
     mutationFn: (input: MergePullRequestsInput) => apiClient<GitHubMergeReport>('/api/v1/github/pull-requests/merge-all', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
     onSuccess: result => {
+      const merged = result.results.filter(item => item.merged).length
       setReport(result)
       setConfirmOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['github', 'pull-requests'] })
+      if (merged === result.results.length) {
+        void showSuccess('Pull requests merged', `${merged} pull request${merged === 1 ? '' : 's'} merged into ${result.baseBranch}.`)
+      } else {
+        void showWarning('Merge completed with exceptions', `${merged} of ${result.results.length} pull requests merged. Review the results for skipped or blocked PRs.`)
+      }
     },
   })
 
@@ -80,26 +82,6 @@ export function GitHubMergePage() {
           <Summary label="Target branch" value={pullsQuery.data.baseBranch} mono />
           <Summary label="Merge method" value={pullsQuery.data.mergeMethod} />
         </div>
-      )}
-
-      {pullsQuery.error && (
-        <section className="panel border-rose-200 bg-rose-50 p-5 text-rose-800">
-          <div className="flex gap-3">
-            <AlertTriangle className="mt-0.5 shrink-0" size={18} />
-            <div className="flex-1">
-              <h2 className="text-xs font-bold">{sessionExpired ? 'Your session has expired' : 'GitHub is not available'}</h2>
-              <p className="mt-1 text-[10px] leading-5">{pullsQuery.error.message}</p>
-              {sessionExpired && (
-                <button className="btn-secondary mt-3" onClick={logout}>Sign in again</button>
-              )}
-              {configurationMissing && (
-                <p className="mt-2 text-[10px] leading-5">
-                  Configure <code className="font-mono">GITHUB_TOKEN</code>, <code className="font-mono">GITHUB_OWNER</code> and <code className="font-mono">GITHUB_REPO</code> in the API environment, then restart it.
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
       )}
 
       {report && <MergeReport report={report} />}
@@ -175,7 +157,6 @@ export function GitHubMergePage() {
             ))}
           </div>
           {!!drafts.length && <p className="mt-3 text-[9px] text-slate-400">{drafts.length} draft pull request{drafts.length === 1 ? ' is' : 's are'} excluded.</p>}
-          {mergeAll.error && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-[10px] text-rose-700">{mergeAll.error.message}</p>}
           <footer className="mt-6 flex justify-end gap-2 border-t pt-5">
             <button className="btn-secondary" onClick={() => setConfirmOpen(false)} disabled={mergeAll.isPending}>Cancel</button>
             <button className="btn-primary" onClick={confirmMerge} disabled={mergeAll.isPending}>

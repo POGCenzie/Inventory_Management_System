@@ -10,6 +10,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { useUiStore } from '../../store/ui-store'
 import { useRooms } from '../../hooks/use-rooms'
 import { apiClient } from '../../lib/api-client'
+import { showSuccess } from '../../lib/alerts'
 
 export function RoomsPage() {
   const queryClient = useQueryClient()
@@ -32,7 +33,11 @@ export function RoomsPage() {
   const openStockAction = useUiStore(state => state.openStockAction)
   const rename = useMutation({
     mutationFn: ({ id, input }: { id: string; input: RoomUpdateInput }) => apiClient(`/api/v1/rooms/${id}`, { method: 'PATCH', body: JSON.stringify(input) }),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['rooms'] }); setEditingRoom(undefined) },
+    onSuccess: (_result, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ['rooms'] })
+      setEditingRoom(undefined)
+      void showSuccess('Room updated', `${variables.input.name} was saved successfully.`)
+    },
   })
   const create = useMutation({
     mutationFn: (input: RoomCreateInput) => apiClient<{ room: ManagedRoom }>('/api/v1/rooms', {
@@ -44,6 +49,7 @@ export function RoomsPage() {
       void queryClient.invalidateQueries({ queryKey: ['rooms'] })
       setCreateOpen(false)
       setSelectedRoomId(result.room.id)
+      void showSuccess('Room added', `${result.room.name} is ready to hold inventory.`)
     },
   })
   const submitRename = (event: React.FormEvent<HTMLFormElement>) => {
@@ -99,14 +105,12 @@ export function RoomsPage() {
             <label><span className="field-label">Room name</span><input name="name" className="field" placeholder="For example: Returns Room" maxLength={120} required /></label>
             <label><span className="field-label">Description</span><textarea name="description" className="min-h-24 w-full rounded-lg border p-3 text-xs outline-none focus:border-brand" placeholder="What inventory is stored here?" maxLength={300} /></label>
           </div>
-          {create.error && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-[10px] text-rose-700">{create.error.message}</p>}
           <footer className="mt-6 flex justify-end gap-2 border-t pt-5"><button type="button" className="btn-secondary" onClick={() => setCreateOpen(false)}>Cancel</button><button className="btn-primary" disabled={create.isPending}>{create.isPending ? 'Creating…' : 'Create room'}</button></footer>
         </form>
       </Modal>
       <Modal open={Boolean(editingRoom)} onClose={() => setEditingRoom(undefined)} title="Rename room" description="The new name will appear in room selectors and future movement logs." width="max-w-md">
         {editingRoom && <form className="p-6" onSubmit={submitRename}>
           <div className="space-y-4"><label><span className="field-label">Room code</span><input className="field font-mono" value={editingRoom.code} disabled /></label><label><span className="field-label">Room name</span><input name="name" className="field" defaultValue={editingRoom.name} autoFocus required /></label><label><span className="field-label">Description</span><textarea name="description" className="min-h-24 w-full rounded-lg border p-3 text-xs outline-none focus:border-brand" defaultValue={editingRoom.description} /></label></div>
-          {rename.error && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-[10px] text-rose-700">{rename.error.message}</p>}
           <footer className="mt-6 flex justify-end gap-2 border-t pt-5"><button type="button" className="btn-secondary" onClick={() => setEditingRoom(undefined)}>Cancel</button><button className="btn-primary" disabled={rename.isPending}>Save room name</button></footer>
         </form>}
       </Modal>
