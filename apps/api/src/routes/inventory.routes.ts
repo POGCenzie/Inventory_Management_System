@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { batchCreateSchema, loginSchema, profileUpdateSchema, roomCreateSchema, roomUpdateSchema, stockActionSchema, userCreateSchema, userUpdateSchema } from '@stock-ledgerable/contracts'
+import { batchCreateSchema, loginSchema, mergePullRequestsSchema, profileUpdateSchema, roomCreateSchema, roomUpdateSchema, stockActionSchema, userCreateSchema, userUpdateSchema } from '@stock-ledgerable/contracts'
 import { createBatchController, listBatchesController, recordStockActionController } from '../controllers/inventory.controller.js'
 import { loginController } from '../controllers/auth.controller.js'
 import { requireAuth } from '../middleware/auth.js'
@@ -8,6 +8,7 @@ import { createUserController, listUsersController, updateProfileController, upd
 import { createRoomController, listRoomsController, updateRoomController } from '../controllers/room.controller.js'
 import { requireIdempotency } from '../middleware/idempotency.js'
 import { validateBody } from '../middleware/validate.js'
+import { listGitHubPullRequestsController, mergeGitHubPullRequestsController } from '../controllers/github.controller.js'
 
 export const inventoryRouter = Router()
 
@@ -16,6 +17,8 @@ inventoryRouter.patch('/profile', requireAuth, validateBody(profileUpdateSchema)
 inventoryRouter.get('/users', requireAuth, requireAdmin, listUsersController)
 inventoryRouter.post('/users', requireAuth, requireAdmin, validateBody(userCreateSchema), createUserController)
 inventoryRouter.patch('/users/:id', requireAuth, requireAdmin, validateBody(userUpdateSchema), updateUserController)
+inventoryRouter.get('/github/pull-requests', requireAuth, requireAdmin, listGitHubPullRequestsController)
+inventoryRouter.post('/github/pull-requests/merge-all', requireAuth, requireAdmin, validateBody(mergePullRequestsSchema), mergeGitHubPullRequestsController)
 inventoryRouter.get('/rooms', requireAuth, listRoomsController)
 inventoryRouter.post('/rooms', requireAuth, validateBody(roomCreateSchema), requireIdempotency, createRoomController)
 inventoryRouter.patch('/rooms/:id', requireAuth, validateBody(roomUpdateSchema), updateRoomController)

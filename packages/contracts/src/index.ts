@@ -76,6 +76,13 @@ export const roomCreateSchema = z.object({
   description: z.string().trim().max(300).default(''),
 })
 
+export const mergePullRequestsSchema = z.object({
+  pullRequests: z.array(z.object({
+    number: z.number().int().positive(),
+    headSha: z.string().regex(/^[a-f0-9]{40}$/i, 'A full Git commit SHA is required'),
+  })).min(1).max(1000),
+})
+
 export type BatchCreateInput = z.infer<typeof batchCreateSchema>
 export type StockActionInput = z.infer<typeof stockActionSchema>
 export type LoginInput = z.infer<typeof loginSchema>
@@ -84,6 +91,7 @@ export type UserCreateInput = z.infer<typeof userCreateSchema>
 export type UserUpdateInput = z.infer<typeof userUpdateSchema>
 export type RoomUpdateInput = z.infer<typeof roomUpdateSchema>
 export type RoomCreateInput = z.infer<typeof roomCreateSchema>
+export type MergePullRequestsInput = z.infer<typeof mergePullRequestsSchema>
 
 export interface Product {
   id: string
@@ -175,6 +183,38 @@ export interface ManagedRoom {
   description: string
   itemCount: number
   isActive: boolean
+}
+
+export interface GitHubPullRequest {
+  number: number
+  title: string
+  htmlUrl: string
+  author: string
+  headRef: string
+  headSha: string
+  draft: boolean
+  updatedAt: string
+}
+
+export interface GitHubPullRequestList {
+  repository: string
+  baseBranch: string
+  mergeMethod: 'merge' | 'squash' | 'rebase'
+  pullRequests: GitHubPullRequest[]
+}
+
+export interface GitHubMergeResult {
+  number: number
+  title: string
+  merged: boolean
+  message: string
+  commitSha?: string
+}
+
+export interface GitHubMergeReport {
+  repository: string
+  baseBranch: string
+  results: GitHubMergeResult[]
 }
 
 export type InventoryEvent =

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type PageId = 'dashboard' | 'products' | 'rooms' | 'stock' | 'batches' | 'valuation' | 'logs' | 'users'
+export type PageId = 'dashboard' | 'products' | 'rooms' | 'stock' | 'batches' | 'valuation' | 'logs' | 'users' | 'github'
 export type StockActionMode = 'RECEIVE' | 'ROOM_MOVE' | 'CORRECTION'
 
 interface UiState {

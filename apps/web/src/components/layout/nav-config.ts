@@ -1,6 +1,6 @@
 import {
   ArrowLeftRight, Boxes, ChartNoAxesCombined, FileClock, LayoutDashboard,
-  PackageSearch, UsersRound, Warehouse,
+  Github, PackageSearch, UsersRound, Warehouse,
 } from 'lucide-react'
 import type { PageId } from '../../store/ui-store'
 import type { LucideIcon } from 'lucide-react'
@@ -31,7 +31,13 @@ export const navGroups: NavGroup[] = [
       { id: 'logs', label: 'Movement & activity logs', icon: FileClock },
     ],
   },
-  { label: 'ADMINISTRATION', items: [{ id: 'users', label: 'User management', icon: UsersRound, adminOnly: true }] },
+  {
+    label: 'ADMINISTRATION',
+    items: [
+      { id: 'users', label: 'User management', icon: UsersRound, adminOnly: true },
+      { id: 'github', label: 'GitHub merges', icon: Github, adminOnly: true },
+    ],
+  },
 ]
 
 export const pageTitles: Record<PageId, string> = {
@@ -43,4 +49,5 @@ export const pageTitles: Record<PageId, string> = {
   valuation: 'Stock valuation',
   logs: 'Movement & activity logs',
   users: 'User management',
+  github: 'GitHub merges',
 }
